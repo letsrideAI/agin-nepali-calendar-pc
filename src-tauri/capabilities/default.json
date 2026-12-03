@@ -3,6 +3,9 @@
   "identifier": "default",
   "description": "Default capability for Agin Nepali Calendar",
   "windows": ["main"],
+  "remote": {
+    "urls": ["https://agindhakal.com.np/*"]
+  },
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
