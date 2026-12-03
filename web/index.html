@@ -18,88 +18,288 @@
       width: 100%;
       height: 100%;
       display: flex;
-      align-items: center;
+      flex-direction: column;
       border-radius: 12px;
       overflow: hidden;
+    }
+    .frame-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 58px;
     }
     iframe {
       width: 100%;
       height: 100%;
       border: 0;
       background: transparent;
+      display: block;
     }
     .controls {
       position: absolute;
       top: 4px;
       right: 4px;
       display: flex;
+      align-items: center;
       gap: 4px;
       opacity: 0;
       transition: opacity 0.15s ease;
-      z-index: 10;
+      z-index: 30;
     }
     .widget-shell:hover .controls,
-    .controls:focus-within {
+    .controls.open {
       opacity: 1;
     }
-    .ctrl-btn, .ctrl-select {
+    .ctrl-btn, .ctrl-link {
       height: 22px;
-      border: 1px solid rgba(148, 163, 184, 0.4);
+      border: 1px solid rgba(148, 163, 184, 0.45);
       border-radius: 6px;
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.92);
       color: #f8fafc;
       font-size: 11px;
       cursor: pointer;
       padding: 0 6px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      line-height: 1;
+    }
+    .ctrl-btn.active {
+      background: #047857;
+      border-color: #10b981;
     }
     .drag-handle {
       cursor: grab;
-      padding: 0 7px;
+      user-select: none;
+    }
+
+    /* Settings Drawer */
+    .settings-panel {
+      display: none;
+      background: rgba(15, 23, 42, 0.96);
+      color: #f8fafc;
+      padding: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 11px;
+      gap: 6px;
+      flex-direction: column;
+    }
+    .settings-panel.open {
+      display: flex;
+    }
+    .setting-row {
       display: flex;
       align-items: center;
-      user-select: none;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .setting-row label {
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .setting-row select {
+      width: 170px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 11px;
+      padding: 0 6px;
+      cursor: pointer;
+    }
+    .settings-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .settings-footer a {
+      color: #34d399;
+      text-decoration: none;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
   <div class="widget-shell">
-    <div class="controls">
-      <span class="ctrl-btn drag-handle" data-tauri-drag-region title="Drag widget">⋮⋮</span>
-      <select id="presetSelect" class="ctrl-select" title="Change widget style"></select>
-      <button id="closeBtn" class="ctrl-btn" title="Close">✕</button>
+    <div class="frame-wrap">
+      <div class="controls" id="controlsBar">
+        <span class="ctrl-btn drag-handle" data-tauri-drag-region title="Drag widget">⋮⋮</span>
+        <button id="settingsBtn" class="ctrl-btn" title="Customize Widget">⚙</button>
+        <a href="https://agindhakal.com.np/today-nepali-date/" target="_blank" rel="noopener" class="ctrl-link" title="Open agindhakal.com.np">↗</a>
+        <button id="closeBtn" class="ctrl-btn" title="Close">✕</button>
+      </div>
+      <iframe id="widgetFrame" title="Nepali Date and Time Widget - Agin Dhakal"></iframe>
     </div>
-    <iframe id="widgetFrame" title="Agin Nepali Calendar Widget"></iframe>
+
+    <div class="settings-panel" id="settingsPanel">
+      <div class="setting-row">
+        <label for="optType">Widget Type</label>
+        <select id="optType">
+          <option value="pill">Header Pill</option>
+          <option value="card">Date &amp; Clock Card</option>
+          <option value="calendar">Monthly BS Calendar</option>
+          <option value="ticker">Top / Footer Ticker</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="optTheme">Theme</label>
+        <select id="optTheme">
+          <option value="light">Clean White</option>
+          <option value="emerald">Deep Green</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="optLang">Language</label>
+        <select id="optLang">
+          <option value="ne">Nepali Only</option>
+          <option value="en">English</option>
+          <option value="both">Bilingual</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="optTime">Time Display</label>
+        <select id="optTime">
+          <option value="12h-sec">12h + Seconds</option>
+          <option value="12h">12h (No Seconds)</option>
+          <option value="24h">24h Format</option>
+          <option value="none">Date Only (Hide Time)</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="optFmt">Date Format</label>
+        <select id="optFmt">
+          <option value="dmy">Day Month Year</option>
+          <option value="dm">Day &amp; Month Only</option>
+          <option value="full">Full (with Weekday)</option>
+          <option value="iso">Numeric ISO</option>
+        </select>
+      </div>
+
+      <div class="settings-footer">
+        <a href="https://agindhakal.com.np/nepali-date-widget/" target="_blank" rel="noopener">agindhakal.com.np</a>
+        <button id="doneBtn" class="ctrl-btn active">Done</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    // Paste the exact src="..." URLs from your Copy Embed buttons here:
-    const PRESETS = [
-      { id: "short_time", label: "Date + Live Time", url: "https://agindhakal.com.np/nepali-date-widget/?style=short_time" },
-      { id: "short",      label: "Short Date",       url: "https://agindhakal.com.np/nepali-date-widget/?style=short" },
-      { id: "nepali",     label: "Nepali Weekday",   url: "https://agindhakal.com.np/nepali-date-widget/?style=nepali" },
-      { id: "iso",        label: "Numeric ISO",      url: "https://agindhakal.com.np/nepali-date-widget/?style=iso" },
-      { id: "dark",       label: "Dark Variant",     url: "https://agindhakal.com.np/nepali-date-widget/?style=dark" }
-    ];
+    const WIDTHS = {
+      pill: 300,
+      card: 360,
+      calendar: 360,
+      ticker: 520
+    };
 
-    const select = document.getElementById("presetSelect");
-    const frame = document.getElementById("widgetFrame");
+    const DEFAULT_HEIGHTS = {
+      pill: 64,
+      card: 165,
+      calendar: 420,
+      ticker: 52
+    };
 
-    PRESETS.forEach((p) => {
-      const opt = document.createElement("option");
-      opt.value = p.id;
-      opt.textContent = p.label;
-      select.appendChild(opt);
-    });
+    const SETTINGS_EXTRA_H = 195;
 
-    function applyPreset(id) {
-      const chosen = PRESETS.find((p) => p.id === id) || PRESETS[0];
-      select.value = chosen.id;
-      frame.src = chosen.url;
-      localStorage.setItem("agin_widget_preset", chosen.id);
+    const els = {
+      type: document.getElementById("optType"),
+      theme: document.getElementById("optTheme"),
+      lang: document.getElementById("optLang"),
+      time: document.getElementById("optTime"),
+      fmt: document.getElementById("optFmt"),
+      frame: document.getElementById("widgetFrame"),
+      panel: document.getElementById("settingsPanel"),
+      controls: document.getElementById("controlsBar"),
+      settingsBtn: document.getElementById("settingsBtn"),
+      doneBtn: document.getElementById("doneBtn"),
+      closeBtn: document.getElementById("closeBtn")
+    };
+
+    const state = {
+      type: localStorage.getItem("agin_type") || "pill",
+      theme: localStorage.getItem("agin_theme") || "light",
+      lang: localStorage.getItem("agin_lang") || "ne",
+      time: localStorage.getItem("agin_time") || "12h-sec",
+      fmt: localStorage.getItem("agin_fmt") || "dmy",
+      settingsOpen: false,
+      lastContentHeight: 64
+    };
+
+    els.type.value = state.type;
+    els.theme.value = state.theme;
+    els.lang.value = state.lang;
+    els.time.value = state.time;
+    els.fmt.value = state.fmt;
+
+    async function resizeWindow() {
+      const baseW = WIDTHS[state.type] || 320;
+      const w = state.settingsOpen ? Math.max(baseW, 300) : baseW;
+      const h = (state.lastContentHeight || DEFAULT_HEIGHTS[state.type] || 70) + (state.settingsOpen ? SETTINGS_EXTRA_H : 0);
+
+      if (window.__TAURI__?.window) {
+        try {
+          const win = window.__TAURI__.window.getCurrentWindow();
+          const { LogicalSize } = window.__TAURI__.window;
+          await win.setSize(new LogicalSize(w, h));
+        } catch (e) {}
+      }
     }
 
-    select.addEventListener("change", (e) => applyPreset(e.target.value));
-    document.getElementById("closeBtn").addEventListener("click", () => {
+    function updateWidget() {
+      localStorage.setItem("agin_type", state.type);
+      localStorage.setItem("agin_theme", state.theme);
+      localStorage.setItem("agin_lang", state.lang);
+      localStorage.setItem("agin_time", state.time);
+      localStorage.setItem("agin_fmt", state.fmt);
+
+      state.lastContentHeight = DEFAULT_HEIGHTS[state.type] || 70;
+      const params = new URLSearchParams({
+        agin_embed: "1",
+        type: state.type,
+        theme: state.theme,
+        lang: state.lang,
+        time: state.time,
+        fmt: state.fmt
+      });
+      els.frame.src = `https://agindhakal.com.np/?${params.toString()}`;
+      resizeWindow();
+    }
+
+    // Listen to your plugin's built-in auto-height message
+    window.addEventListener("message", (e) => {
+      if (!e.data || !e.data.aginNepaliHeight) return;
+      const h = Number(e.data.aginNepaliHeight);
+      if (h > 20 && h < 900) {
+        state.lastContentHeight = h;
+        resizeWindow();
+      }
+    });
+
+    ["type", "theme", "lang", "time", "fmt"].forEach((key) => {
+      els[key].addEventListener("change", (e) => {
+        state[key] = e.target.value;
+        updateWidget();
+      });
+    });
+
+    function toggleSettings(force) {
+      state.settingsOpen = typeof force === "boolean" ? force : !state.settingsOpen;
+      els.panel.classList.toggle("open", state.settingsOpen);
+      els.controls.classList.toggle("open", state.settingsOpen);
+      els.settingsBtn.classList.toggle("active", state.settingsOpen);
+      resizeWindow();
+    }
+
+    els.settingsBtn.addEventListener("click", () => toggleSettings());
+    els.doneBtn.addEventListener("click", () => toggleSettings(false));
+    els.closeBtn.addEventListener("click", () => {
       if (window.__TAURI__?.window) {
         window.__TAURI__.window.getCurrentWindow().close();
       } else {
@@ -107,7 +307,7 @@
       }
     });
 
-    applyPreset(localStorage.getItem("agin_widget_preset") || PRESETS[0].id);
+    updateWidget();
   </script>
 </body>
 </html>
