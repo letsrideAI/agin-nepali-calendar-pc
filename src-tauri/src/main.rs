@@ -1,8 +1,23 @@
-// Prevents additional console window on Windows in release, DO NOT REMOVE!!
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-
-fn main() {
-    tauri::Builder::default()
-        .run(tauri::generate_context!())
-        .expect("error while running Agin Nepali Calendar");
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default capability for Agin Nepali Calendar",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["https://agindhakal.com.np/*"]
+  },
+  "permissions": [
+    "core:default",
+    "autostart:default",
+    "opener:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-close",
+    "core:window:allow-hide",
+    "core:window:allow-show",
+    "core:window:allow-set-size",
+    "core:window:allow-set-position",
+    "core:window:allow-outer-position",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-set-always-on-bottom"
+  ]
 }
