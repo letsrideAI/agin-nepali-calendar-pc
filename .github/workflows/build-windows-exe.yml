@@ -25,6 +25,14 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: 'Agin Nepali Calendar v__VERSION__'
-          releaseBody: 'Download the Windows `.exe` installer below to run Agin Nepali Calendar on your PC.'
+          releaseBody: |
+            Download the Windows `.exe` installer below to run Agin Nepali Calendar on your PC.
+
+            ### What's New in v__VERSION__
+            - **Windows System Tray Icon:** Minimize to tray and show, refresh, or quit anytime.
+            - **Launch on Startup:** Toggle automatic startup with Windows in `⚙` settings.
+            - **Window Pin Mode:** Switch between Desktop Only and Float Above Apps.
+            - **Remember Position:** Saves dragged screen position across restarts.
+            - **Browser Links:** Opens `agindhakal.com.np` links directly in Chrome or Edge.
           releaseDraft: false
           prerelease: false
