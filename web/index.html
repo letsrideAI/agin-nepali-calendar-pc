@@ -5,40 +5,109 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agin Nepali Calendar</title>
   <style>
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    .widget-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
       display: flex;
       align-items: center;
-      justify-content: center;
-      height: 100vh;
-      background: #0f172a;
-      color: #f8fafc;
-      text-align: center;
-      padding: 20px;
+      border-radius: 12px;
+      overflow: hidden;
     }
-    .card {
-      max-width: 320px;
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: transparent;
     }
-    h1 { font-size: 1.15rem; margin-bottom: 8px; }
-    p { font-size: 0.9rem; color: #94a3b8; }
-    a {
-      display: inline-block;
-      margin-top: 12px;
-      padding: 8px 16px;
-      background: #dc143c;
-      color: #fff;
-      text-decoration: none;
+    .controls {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      display: flex;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 10;
+    }
+    .widget-shell:hover .controls,
+    .controls:focus-within {
+      opacity: 1;
+    }
+    .ctrl-btn, .ctrl-select {
+      height: 22px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
       border-radius: 6px;
-      font-weight: 600;
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 0 6px;
+    }
+    .drag-handle {
+      cursor: grab;
+      padding: 0 7px;
+      display: flex;
+      align-items: center;
+      user-select: none;
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Agin Nepali Calendar</h1>
-    <p>Loading live calendar from agindhakal.com.np...</p>
-    <a href="https://agindhakal.com.np/today-nepali-date/">Open Now</a>
+  <div class="widget-shell">
+    <div class="controls">
+      <span class="ctrl-btn drag-handle" data-tauri-drag-region title="Drag widget">⋮⋮</span>
+      <select id="presetSelect" class="ctrl-select" title="Change widget style"></select>
+      <button id="closeBtn" class="ctrl-btn" title="Close">✕</button>
+    </div>
+    <iframe id="widgetFrame" title="Agin Nepali Calendar Widget"></iframe>
   </div>
+
+  <script>
+    // Paste the exact src="..." URLs from your Copy Embed buttons here:
+    const PRESETS = [
+      { id: "short_time", label: "Date + Live Time", url: "https://agindhakal.com.np/nepali-date-widget/?style=short_time" },
+      { id: "short",      label: "Short Date",       url: "https://agindhakal.com.np/nepali-date-widget/?style=short" },
+      { id: "nepali",     label: "Nepali Weekday",   url: "https://agindhakal.com.np/nepali-date-widget/?style=nepali" },
+      { id: "iso",        label: "Numeric ISO",      url: "https://agindhakal.com.np/nepali-date-widget/?style=iso" },
+      { id: "dark",       label: "Dark Variant",     url: "https://agindhakal.com.np/nepali-date-widget/?style=dark" }
+    ];
+
+    const select = document.getElementById("presetSelect");
+    const frame = document.getElementById("widgetFrame");
+
+    PRESETS.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.label;
+      select.appendChild(opt);
+    });
+
+    function applyPreset(id) {
+      const chosen = PRESETS.find((p) => p.id === id) || PRESETS[0];
+      select.value = chosen.id;
+      frame.src = chosen.url;
+      localStorage.setItem("agin_widget_preset", chosen.id);
+    }
+
+    select.addEventListener("change", (e) => applyPreset(e.target.value));
+    document.getElementById("closeBtn").addEventListener("click", () => {
+      if (window.__TAURI__?.window) {
+        window.__TAURI__.window.getCurrentWindow().close();
+      } else {
+        window.close();
+      }
+    });
+
+    applyPreset(localStorage.getItem("agin_widget_preset") || PRESETS[0].id);
+  </script>
 </body>
 </html>
