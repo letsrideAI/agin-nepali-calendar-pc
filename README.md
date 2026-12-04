@@ -1,29 +1,26 @@
-# Agin Nepali Calendar — Windows Desktop Widget
+# Agin Nepali Calendar — Windows & macOS Desktop Widget
 
-A lightweight (~2.5 MB) Bikram Sambat (BS) calendar and live Nepal Standard Time (NPT) desktop widget for **Windows 11** and **Windows 10**, powered by [agindhakal.com.np](https://agindhakal.com.np/nepali-calendar-widget-for-pc/).
+A lightweight (~4–8 MB) Bikram Sambat (BS) calendar and live Nepal Standard Time (NPT) desktop widget for **Windows 11, Windows 10, and macOS (Apple Silicon M1–M4 & Intel)**, built with Tauri and powered by [agindhakal.com.np](https://agindhakal.com.np/).
 
 ## Official Links
-- **Download for Windows 11 & 10:** [agindhakal.com.np/nepali-calendar-widget-for-pc/](https://agindhakal.com.np/nepali-calendar-widget-for-pc/)
+
+- **Download for Windows & MacBook:** [agindhakal.com.np/nepali-calendar-widget-for-pc/](https://agindhakal.com.np/nepali-calendar-widget-for-pc/)
 - **Today's Nepali Date & Tithi:** [agindhakal.com.np/today-nepali-date/](https://agindhakal.com.np/today-nepali-date/)
 - **Website Embed Widget & API:** [agindhakal.com.np/nepali-date-widget/](https://agindhakal.com.np/nepali-date-widget/)
 
 ## Key Features
+
+- **Cross-Platform Desktop Support:** Native lightweight installers for Windows 11/10 (`.exe`) and Universal macOS (`.dmg` for Apple Silicon M1–M4 & Intel MacBooks).
 - **4 Switchable Widget Styles:** Header Pill, Date & Clock Card, Monthly BS Calendar, and Top/Footer Ticker.
 - **Desktop Pin Mode:** Switch between **Desktop Only (Behind Apps)** and **Float Above Apps**.
-- **Windows System Tray Integration:** Minimize to the tray near the clock to show/hide, refresh, or quit anytime.
-- **Start with Windows:** Built-in startup toggle inside the `⚙` settings menu.
-- **Customization & Utilities:** Clean White, Deep Green, and Dark themes; Nepali, English, and Bilingual modes; 12h/24h/Date-Only clock options; opacity slider; scale selector; and one-click Nepali date copy (`📋`).
-- **Live Server-Synced Calendar:** Automatically syncs updated BS dates, Tithi, holidays, and NPT from `agindhakal.com.np` without rebuilding the `.exe`.
+- **System Tray & Menu Bar Integration:** Minimize to the Windows System Tray or macOS Menu Bar to show/hide, refresh, or quit anytime.
+- **Launch on Startup:** Built-in auto-start toggle inside the `⚙` settings menu.
+- **Customization & Utilities:** Clean White, Deep Green, and Dark themes; Nepali, English, and Bilingual modes; 12h/24h/Date-Only clock options; opacity slider (50%–100%); scale selector (85%–115%); and one-click Nepali date copy (`📋`).
+- **Offline-Safe & Live Server-Synced:** Automatically syncs updated BS dates, Tithi, holidays, and NPT from `agindhakal.com.np` hourly and at midnight NPT without rebuilding the app, and preserves the current display if you click refresh (`↻`) while offline.
 
-## Changelog
+## Installation Notes
 
-### v1.0.6
-- Added Windows System Tray icon (`Show / Hide Widget`, `Refresh Calendar`, `Quit`).
-- Added **Start with Windows** toggle and **Desktop Only vs. Float Above Apps** mode switch.
-- Added automatic screen position memory when dragging the widget (plus a **Reset Pos** button).
-- Added one-click **Copy Date (`📋`)**, **Widget Size**, and **Opacity** controls.
-- Enabled external browser opening (`Chrome` / `Edge`) when clicking links.
-
-### v1.0.5
-- Pinned widget to desktop wallpaper behind open windows (`alwaysOnBottom`).
-- Hosted `pc-widget.html` on `agindhakal.com.np` for live calendar updates without rebuilding the `.exe`.
+- **Windows (SmartScreen):** If Windows displays *"Windows protected your PC"* on first run, click **More info → Run anyway**.
+- **macOS (Gatekeeper):** Drag **Agin Nepali Calendar** into **Applications**. If macOS blocks the unsigned app, open **System Settings → Privacy & Security → Open Anyway**. If macOS reports the app *"is damaged"*, run this once in Terminal:
+  ```bash
+  xattr -cr "/Applications/Agin Nepali Calendar.app"
