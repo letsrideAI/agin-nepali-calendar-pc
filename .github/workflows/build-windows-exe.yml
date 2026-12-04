@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build Windows & macOS App
 
 on:
   workflow_dispatch:
@@ -9,8 +9,17 @@ permissions:
   contents: write
 
 jobs:
-  build-exe:
-    runs-on: windows-latest
+  build-app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: '--bundles nsis'
+          - platform: macos-latest
+            args: '--target universal-apple-darwin --bundles dmg'
+
+    runs-on: ${{ matrix.platform }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,7 +27,11 @@ jobs:
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Build Tauri Windows EXE & Publish Release
+      - name: Add macOS Universal Rust targets
+        if: matrix.platform == 'macos-latest'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Build Tauri App & Publish Release
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -26,13 +39,9 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'Agin Nepali Calendar v__VERSION__'
           releaseBody: |
-            Download the Windows `.exe` installer below to run Agin Nepali Calendar on your PC.
-
-            ### What's New in v__VERSION__
-            - **Windows System Tray Icon:** Minimize to tray and show, refresh, or quit anytime.
-            - **Launch on Startup:** Toggle automatic startup with Windows in `⚙` settings.
-            - **Window Pin Mode:** Switch between Desktop Only and Float Above Apps.
-            - **Remember Position:** Saves dragged screen position across restarts.
-            - **Browser Links:** Opens `agindhakal.com.np` links directly in Chrome or Edge.
+            Download the installer for your computer below:
+            - **Windows 11 & 10:** `Agin.Nepali.Calendar_1.0.7_x64-setup.exe`
+            - **MacBook (Apple Silicon M1–M4 & Intel):** `Agin.Nepali.Calendar_1.0.7_universal.dmg`
           releaseDraft: false
           prerelease: false
+          args: ${{ matrix.args }}
