@@ -1,6 +1,6 @@
 # Agin Nepali Calendar — Windows Desktop Widget
 
-A lightweight (~4 MB) Bikram Sambat (BS) calendar and live Nepal Standard Time (NPT) desktop widget for **Windows 11** and **Windows 10**, powered by [agindhakal.com.np](https://agindhakal.com.np/nepali-calendar-widget-for-pc/).
+A lightweight (~2.5 MB) Bikram Sambat (BS) calendar and live Nepal Standard Time (NPT) desktop widget for **Windows 11** and **Windows 10**, powered by [agindhakal.com.np](https://agindhakal.com.np/nepali-calendar-widget-for-pc/).
 
 ## Official Links
 - **Download for Windows 11 & 10:** [agindhakal.com.np/nepali-calendar-widget-for-pc/](https://agindhakal.com.np/nepali-calendar-widget-for-pc/)
