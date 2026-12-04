@@ -3,7 +3,7 @@ name = "agin-nepali-calendar"
 version = "1.0.7"
 description = "Agin Nepali Calendar Desktop Widget"
 authors = ["Agin Dhakal"]
-edition = "2026"
+edition = "2021"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
