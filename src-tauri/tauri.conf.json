@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Agin Nepali Calendar",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "identifier": "np.com.agindhakal.nepalicalendar",
   "build": {
     "frontendDist": "../web"
@@ -13,7 +13,7 @@
       {
         "label": "main",
         "title": "Agin Nepali Calendar",
-        "url": "https://agindhakal.com.np/pc-widget.html",
+        "url": "index.html",
         "width": 300,
         "height": 70,
         "resizable": false,

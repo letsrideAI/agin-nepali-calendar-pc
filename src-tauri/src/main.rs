@@ -5,9 +5,10 @@ use tauri::{
     image::Image,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
-    Manager, PhysicalPosition, Position,
+    AppHandle, Manager, PhysicalPosition, Position,
 };
 use tauri_plugin_autostart::MacosLauncher;
+use tauri_plugin_notification::NotificationExt;
 
 struct TrayState(Mutex<Option<TrayIcon>>);
 
@@ -50,21 +51,45 @@ fn update_tray_badge(
     Ok(())
 }
 
+#[tauri::command]
+fn send_desktop_notification(app: AppHandle, title: String, body: String) -> Result<(), String> {
+    app.notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .show()
+        .map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(TrayState(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![update_tray_badge])
+        .invoke_handler(tauri::generate_handler![
+            update_tray_badge,
+            send_desktop_notification
+        ])
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec![]),
         ))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let show_item = MenuItem::with_id(app, "show", "Show / Hide Widget", true, None::<&str>)?;
+            let reminders_item = MenuItem::with_id(app, "reminders", "Reminders & Alerts", true, None::<&str>)?;
             let refresh_item = MenuItem::with_id(app, "refresh", "Refresh Calendar", true, None::<&str>)?;
             let reset_pos_item = MenuItem::with_id(app, "reset_pos", "Reset Position", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show_item, &refresh_item, &reset_pos_item, &quit_item])?;
+            let menu = Menu::with_items(
+                app,
+                &[
+                    &show_item,
+                    &reminders_item,
+                    &refresh_item,
+                    &reset_pos_item,
+                    &quit_item,
+                ],
+            )?;
 
             let mut builder = TrayIconBuilder::with_id("main")
                 .menu(&menu)
@@ -85,6 +110,13 @@ fn main() {
                                 let _ = win.show();
                                 let _ = win.set_focus();
                             }
+                        }
+                    }
+                    "reminders" => {
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                            let _ = win.eval("if (typeof openRemindersDrawer === 'function') { openRemindersDrawer(true); }");
                         }
                     }
                     "refresh" => {

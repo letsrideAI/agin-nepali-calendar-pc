@@ -4,14 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agin Nepali Calendar</title>
+  <link rel="canonical" href="https://agindhakal.com.np/nepali-calendar-widget-for-pc/" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
       background: transparent;
       overflow: hidden;
-      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     }
     .widget-shell {
       position: relative;
@@ -23,14 +24,19 @@
       overflow: hidden;
     }
     .frame-wrap {
+      --scale: 1;
       position: relative;
       width: 100%;
       flex: 1;
-      min-height: 58px;
+      min-height: 50px;
+      overflow: hidden;
+      transition: opacity 0.15s ease;
     }
     iframe {
-      width: 100%;
-      height: 100%;
+      width: calc(100% / var(--scale));
+      height: calc(100% / var(--scale));
+      transform: scale(var(--scale));
+      transform-origin: top left;
       border: 0;
       background: transparent;
       display: block;
@@ -51,6 +57,7 @@
       opacity: 1;
     }
     .ctrl-btn, .ctrl-link {
+      position: relative;
       height: 22px;
       border: 1px solid rgba(148, 163, 184, 0.45);
       border-radius: 6px;
@@ -62,11 +69,39 @@
       text-decoration: none;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       line-height: 1;
+    }
+    .ctrl-btn:hover, .ctrl-link:hover {
+      border-color: #34d399;
     }
     .ctrl-btn.active {
       background: #047857;
       border-color: #10b981;
+    }
+    .ctrl-btn.offline {
+      background: #78350f;
+      border-color: #f59e0b;
+      color: #fef3c7;
+    }
+    .ctrl-btn.has-update::after {
+      content: "";
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 1px solid #0f172a;
+    }
+    .ctrl-btn.spinning span {
+      display: inline-block;
+      animation: agin-spin 0.7s linear infinite;
+    }
+    @keyframes agin-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
     .drag-handle {
       cursor: grab;
@@ -76,7 +111,7 @@
     /* Settings Drawer */
     .settings-panel {
       display: none;
-      background: rgba(15, 23, 42, 0.96);
+      background: rgba(15, 23, 42, 0.97);
       color: #f8fafc;
       padding: 10px;
       border-top: 1px solid rgba(148, 163, 184, 0.25);
@@ -98,7 +133,7 @@
       white-space: nowrap;
     }
     .setting-row select {
-      width: 170px;
+      width: 165px;
       height: 24px;
       border-radius: 5px;
       border: 1px solid rgba(148, 163, 184, 0.35);
@@ -108,11 +143,74 @@
       padding: 0 6px;
       cursor: pointer;
     }
+    .opacity-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 165px;
+    }
+    .opacity-control input[type="range"] {
+      flex: 1;
+      accent-color: #10b981;
+      cursor: pointer;
+      height: 4px;
+    }
+    .opacity-val {
+      min-width: 32px;
+      text-align: right;
+      color: #34d399;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      width: 165px;
+    }
+    .toggle-wrap input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #10b981;
+      cursor: pointer;
+    }
+    .update-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 6px;
+      padding: 5px 8px;
+      margin-top: 2px;
+    }
+    .update-banner.current {
+      background: rgba(30, 41, 59, 0.7);
+      border-color: rgba(148, 163, 184, 0.2);
+    }
+    .update-banner a {
+      color: #34d399;
+      text-decoration: none;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+      justify-content: space-between;
+    }
+    .update-banner a:hover {
+      text-decoration: underline;
+    }
+    .update-banner.current span {
+      color: #94a3b8;
+      font-size: 10.5px;
+    }
     .settings-footer {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 4px;
+      gap: 6px;
+      margin-top: 2px;
       padding-top: 6px;
       border-top: 1px solid rgba(148, 163, 184, 0.2);
     }
@@ -120,19 +218,280 @@
       color: #34d399;
       text-decoration: none;
       font-weight: 600;
+      margin-right: auto;
     }
+  
+    .bell-dot {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 1px solid #0f172a;
+      display: none;
+    }
+    .bell-dot.show { display: block; }
+
+    /* Active Reminder Toast */
+    .alert-toast {
+      display: none;
+      background: #064e3b;
+      color: #ecfdf5;
+      border-top: 1px solid #10b981;
+      padding: 8px 10px;
+      font-size: 11px;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .alert-toast.open { display: flex; }
+    .alert-toast-text { flex: 1; min-width: 0; }
+    .alert-toast-text strong { display: block; font-size: 11.5px; color: #fff; }
+    .alert-toast-text span { color: #a7f3d0; font-size: 10.5px; }
+    .alert-toast-actions { display: flex; gap: 4px; flex: none; }
+
+    /* Reminders Drawer */
+    .reminders-panel {
+      display: none;
+      background: rgba(15, 23, 42, 0.97);
+      color: #f8fafc;
+      padding: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 11px;
+      gap: 6px;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .reminders-panel.open { display: flex; }
+    .drawer-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-bottom: 2px;
+    }
+    .tab-btn {
+      height: 24px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 6px;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #047857;
+      border-color: #10b981;
+      color: #fff;
+    }
+    .tab-pane { display: none; flex-direction: column; gap: 6px; }
+    .tab-pane.active { display: flex; }
+    .rem-form {
+      display: grid;
+      gap: 5px;
+      padding: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.6);
+    }
+    .rem-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .rem-form input, .rem-form select,
+    .reminders-panel .setting-row input[type="time"] {
+      width: 100%;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 11px;
+      padding: 0 6px;
+    }
+    .reminders-panel .setting-row input[type="time"] {
+      width: 165px;
+      background: #1e293b;
+    }
+    .rem-list, .event-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 112px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .rem-item, .event-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .rem-item-info { min-width: 0; flex: 1; }
+    .rem-item-title {
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rem-item-meta { font-size: 10px; color: #94a3b8; }
+    .rem-del {
+      border: 0;
+      background: transparent;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 2px 5px;
+    }
+    .event-item label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+    }
+    .event-item span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hint-text { font-size: 10px; color: #94a3b8; line-height: 1.4; }
+
   </style>
 </head>
 <body>
   <div class="widget-shell">
-    <div class="frame-wrap">
+    <div class="frame-wrap" id="frameWrap">
       <div class="controls" id="controlsBar">
         <span class="ctrl-btn drag-handle" data-tauri-drag-region title="Drag widget">⋮⋮</span>
+        <button id="copyBtn" class="ctrl-btn" title="Copy today's Nepali date">📋</button>
+        <button id="refreshBtn" class="ctrl-btn" title="Refresh calendar"><span>↻</span></button>
+        <button id="remindersBtn" class="ctrl-btn" title="Reminders &amp; Alerts">🔔<span id="bellDot" class="bell-dot"></span></button>
         <button id="settingsBtn" class="ctrl-btn" title="Customize Widget">⚙</button>
         <a href="https://agindhakal.com.np/today-nepali-date/" target="_blank" rel="noopener" class="ctrl-link" title="Open agindhakal.com.np">↗</a>
-        <button id="closeBtn" class="ctrl-btn" title="Close">✕</button>
+        <button id="closeBtn" class="ctrl-btn" title="Hide to System Tray">✕</button>
       </div>
       <iframe id="widgetFrame" title="Nepali Date and Time Widget - Agin Dhakal"></iframe>
+    </div>
+
+    <!-- Active Reminder Toast -->
+    <div class="alert-toast" id="alertToast" role="alert">
+      <div class="alert-toast-text">
+        <strong id="alertToastTitle">Reminder</strong>
+        <span id="alertToastBody"></span>
+      </div>
+      <div class="alert-toast-actions">
+        <button id="snoozeBtn" class="ctrl-btn" type="button">Snooze 10m</button>
+        <button id="dismissBtn" class="ctrl-btn active" type="button">OK</button>
+      </div>
+    </div>
+
+    <!-- Reminders Drawer -->
+    <div class="reminders-panel" id="remindersPanel">
+      <div class="drawer-tabs">
+        <button class="tab-btn active" data-rtab="personal" type="button">My Reminders</button>
+        <button class="tab-btn" data-rtab="events" type="button">Event Alerts</button>
+        <button class="tab-btn" data-rtab="notify" type="button">Sound &amp; Notify</button>
+      </div>
+
+      <div class="tab-pane active" data-rp="personal">
+        <form class="rem-form" id="remForm">
+          <input type="text" id="remTitle" placeholder="Title (e.g., Meeting, Mom's Birthday)" required />
+          <div class="rem-grid-2">
+            <select id="remCat">
+              <option value="Meeting">Meeting</option>
+              <option value="Birthday">Birthday</option>
+              <option value="Anniversary">Anniversary</option>
+              <option value="Task">Task</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="remRepeat">
+              <option value="once">One-time</option>
+              <option value="yearly">Yearly (Birthdays)</option>
+              <option value="monthly">Monthly</option>
+              <option value="daily">Daily</option>
+            </select>
+          </div>
+          <div class="rem-grid-2">
+            <input type="date" id="remDate" required title="Past or future date" />
+            <input type="time" id="remTime" value="09:00" required />
+          </div>
+          <div class="rem-grid-2">
+            <select id="remLead">
+              <option value="0">At exact time</option>
+              <option value="15">15 min before</option>
+              <option value="30">30 min before</option>
+              <option value="60">1 hour before</option>
+              <option value="1440">1 day before</option>
+            </select>
+            <button type="submit" class="ctrl-btn active" style="justify-content:center;width:100%">+ Add Reminder</button>
+          </div>
+        </form>
+        <div class="hint-text">Tip: Enter a past birth date with <b>Yearly</b> repeat for annual birthday alerts with age.</div>
+        <div class="rem-list" id="remList"></div>
+      </div>
+
+      <div class="tab-pane" data-rp="events">
+        <div class="setting-row">
+          <label for="evMode">Event Alerts</label>
+          <select id="evMode">
+            <option value="off">Off</option>
+            <option value="all">All Holidays &amp; Events</option>
+            <option value="selected">Selected Events Only</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="evWhen">When to Notify</label>
+          <select id="evWhen">
+            <option value="same-day">On Event Day</option>
+            <option value="1-day-before">1 Day Before</option>
+            <option value="both">1 Day Before &amp; Event Day</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="evTime">Notification Time</label>
+          <input type="time" id="evTime" value="08:00" />
+        </div>
+        <div class="event-list" id="eventList"></div>
+      </div>
+
+      <div class="tab-pane" data-rp="notify">
+        <div class="setting-row">
+          <label for="optNotifyOn">Desktop Notification</label>
+          <div class="toggle-wrap"><input type="checkbox" id="optNotifyOn" checked /></div>
+        </div>
+        <div class="setting-row">
+          <label for="optSoundOn">Play Alert Sound</label>
+          <div class="toggle-wrap"><input type="checkbox" id="optSoundOn" checked /></div>
+        </div>
+        <div class="setting-row">
+          <label for="optSoundType">Alert Sound</label>
+          <select id="optSoundType">
+            <option value="chime">Soft Chime</option>
+            <option value="bell">Classic Bell</option>
+            <option value="beep">Digital Beep</option>
+            <option value="gong">Gentle Gong</option>
+          </select>
+        </div>
+        <div class="rem-grid-2" style="margin-top:4px">
+          <button id="testSoundBtn" class="ctrl-btn" type="button" style="justify-content:center">🔊 Test Sound</button>
+          <button id="testNotifyBtn" class="ctrl-btn active" type="button" style="justify-content:center">🔔 Test Notification</button>
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <span class="hint-text">Saved locally on PC</span>
+        <button id="remDoneBtn" class="ctrl-btn active" type="button">Done</button>
+      </div>
     </div>
 
     <div class="settings-panel" id="settingsPanel">
@@ -184,14 +543,58 @@
         </select>
       </div>
 
+      <div class="setting-row">
+        <label for="optPin">Window Mode</label>
+        <select id="optPin">
+          <option value="desktop">Desktop Only (Behind Apps)</option>
+          <option value="top">Float Above Apps</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="optScale">Widget Size</label>
+        <select id="optScale">
+          <option value="0.85">Compact (85%)</option>
+          <option value="1">Normal (100%)</option>
+          <option value="1.15">Large (115%)</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <label for="optOpacity">Opacity</label>
+        <div class="opacity-control">
+          <input type="range" id="optOpacity" min="50" max="100" step="5" value="100" />
+          <span class="opacity-val" id="opacityVal">100%</span>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <label for="optStartup">Start with Windows</label>
+        <div class="toggle-wrap">
+          <input type="checkbox" id="optStartup" />
+        </div>
+      </div>
+
+      <div class="update-banner" id="updateBanner">
+        <a id="updateLink" href="https://agindhakal.com.np/nepali-calendar-widget-for-pc/" target="_blank" rel="noopener">
+          <span>✨ v1.0.9 Available — Download</span>
+          <span>↗</span>
+        </a>
+      </div>
+
       <div class="settings-footer">
-        <a href="https://agindhakal.com.np/nepali-date-widget/" target="_blank" rel="noopener">agindhakal.com.np</a>
+        <a href="https://agindhakal.com.np/nepali-calendar-widget-for-pc/" target="_blank" rel="noopener">agindhakal.com.np</a>
+        <button id="resetPosBtn" class="ctrl-btn" title="Reset saved screen position">Reset Pos</button>
         <button id="doneBtn" class="ctrl-btn active">Done</button>
       </div>
     </div>
   </div>
 
   <script>
+    const LATEST_VERSION = "1.0.9";
+    const DOWNLOAD_PAGE_URL = "https://agindhakal.com.np/nepali-calendar-widget-for-pc/";
+    const WIDGET_URL = "https://agindhakal.com.np/pc-widget.html";
+
     const WIDTHS = {
       pill: 300,
       card: 360,
@@ -206,7 +609,12 @@
       ticker: 52
     };
 
-    const SETTINGS_EXTRA_H = 195;
+    const SETTINGS_EXTRA_H = 360;
+    const NPT_OFFSET_MS = (5 * 60 + 45) * 60 * 1000;
+    const HOURLY_REFRESH_MS = 60 * 60 * 1000;
+
+    let pendingRefresh = false;
+    let offlineResetTimer = null;
 
     const els = {
       type: document.getElementById("optType"),
@@ -214,10 +622,20 @@
       lang: document.getElementById("optLang"),
       time: document.getElementById("optTime"),
       fmt: document.getElementById("optFmt"),
+      pin: document.getElementById("optPin"),
+      scale: document.getElementById("optScale"),
+      opacity: document.getElementById("optOpacity"),
+      opacityVal: document.getElementById("opacityVal"),
+      startup: document.getElementById("optStartup"),
+      updateBanner: document.getElementById("updateBanner"),
+      frameWrap: document.getElementById("frameWrap"),
       frame: document.getElementById("widgetFrame"),
       panel: document.getElementById("settingsPanel"),
       controls: document.getElementById("controlsBar"),
+      copyBtn: document.getElementById("copyBtn"),
+      refreshBtn: document.getElementById("refreshBtn"),
       settingsBtn: document.getElementById("settingsBtn"),
+      resetPosBtn: document.getElementById("resetPosBtn"),
       doneBtn: document.getElementById("doneBtn"),
       closeBtn: document.getElementById("closeBtn")
     };
@@ -228,8 +646,15 @@
       lang: localStorage.getItem("agin_lang") || "ne",
       time: localStorage.getItem("agin_time") || "12h-sec",
       fmt: localStorage.getItem("agin_fmt") || "dmy",
+      pin: localStorage.getItem("agin_pin") || "desktop",
+      scale: parseFloat(localStorage.getItem("agin_scale") || "1") || 1,
+      opacity: parseInt(localStorage.getItem("agin_opacity") || "100", 10) || 100,
       settingsOpen: false,
-      lastContentHeight: 64
+      remindersOpen: false,
+      toastOpen: false,
+      activeAlert: null,
+      lastContentHeight: 64,
+      lastNptDayKey: ""
     };
 
     els.type.value = state.type;
@@ -237,11 +662,212 @@
     els.lang.value = state.lang;
     els.time.value = state.time;
     els.fmt.value = state.fmt;
+    els.pin.value = state.pin;
+    els.scale.value = String(state.scale);
+    els.opacity.value = String(state.opacity);
+
+    // Verify actual server reachability before reloading so offline clicks never blank the widget
+    async function isServerReachable(timeoutMs = 3500) {
+      if (!navigator.onLine) return false;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(`${WIDGET_URL}?ping=${Date.now()}`, {
+          method: "HEAD",
+          cache: "no-store",
+          signal: controller.signal
+        });
+        return res.ok;
+      } catch (err) {
+        return false;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function showOfflineFeedback() {
+      const icon = els.refreshBtn.querySelector("span");
+      els.refreshBtn.classList.remove("spinning", "active");
+      els.refreshBtn.classList.add("offline");
+      els.refreshBtn.title = "Offline — will auto-refresh when online";
+      if (icon) icon.textContent = "⊘";
+
+      clearTimeout(offlineResetTimer);
+      offlineResetTimer = setTimeout(() => {
+        els.refreshBtn.classList.remove("offline");
+        els.refreshBtn.title = "Refresh calendar (waiting for connection)";
+        if (icon) icon.textContent = "↻";
+      }, 1800);
+    }
+
+    // Intercept F5 / Ctrl+R / Ctrl+Shift+R so offline reload never wipes the widget
+    function handleReloadShortcut(e) {
+      if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r")) {
+        e.preventDefault();
+        performFullRefresh();
+      }
+    }
+    window.addEventListener("keydown", handleReloadShortcut, true);
+
+    // Open website links in the user's system browser (Chrome, Edge, etc.)
+    async function openInSystemBrowser(url) {
+      if (!url || !/^https?:\/\//i.test(url)) return;
+      if (window.__TAURI__?.opener?.openUrl) {
+        try {
+          await window.__TAURI__.opener.openUrl(url);
+          return;
+        } catch (err) {}
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function interceptLinkClicks(doc) {
+      doc.addEventListener("click", (e) => {
+        const link = e.target.closest("a[href]");
+        if (!link) return;
+        const href = link.href;
+        if (/^https?:\/\//i.test(href)) {
+          e.preventDefault();
+          e.stopPropagation();
+          openInSystemBrowser(href);
+        }
+      }, true);
+    }
+
+    interceptLinkClicks(document);
+
+    function compareVersions(a, b) {
+      const pa = String(a).replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+      const pb = String(b).replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const diff = (pa[i] || 0) - (pb[i] || 0);
+        if (diff !== 0) return diff;
+      }
+      return 0;
+    }
+
+    async function checkAppVersion() {
+      let currentVer = null;
+      if (window.__TAURI__?.app?.getVersion) {
+        try {
+          currentVer = await window.__TAURI__.app.getVersion();
+        } catch (err) {}
+      }
+
+      if (currentVer && compareVersions(currentVer, LATEST_VERSION) >= 0) {
+        els.settingsBtn.classList.remove("has-update");
+        els.settingsBtn.title = "Customize Widget";
+        els.updateBanner.classList.add("current");
+        els.updateBanner.innerHTML = `<span>✓ Installed: v${currentVer} (Up to date)</span>`;
+      } else {
+        els.settingsBtn.classList.add("has-update");
+        els.settingsBtn.title = `Customize Widget (v${LATEST_VERSION} available)`;
+        const label = currentVer
+          ? `✨ v${LATEST_VERSION} Available (Current: v${currentVer}) — Download`
+          : `✨ v${LATEST_VERSION} Available — Download`;
+        els.updateBanner.classList.remove("current");
+        els.updateBanner.innerHTML = `<a href="${DOWNLOAD_PAGE_URL}" target="_blank" rel="noopener"><span>${label}</span><span>↗</span></a>`;
+      }
+    }
+
+    function getNptDayKey() {
+      const npt = new Date(Date.now() + NPT_OFFSET_MS);
+      return `${npt.getUTCFullYear()}-${npt.getUTCMonth() + 1}-${npt.getUTCDate()}`;
+    }
+
+    function applyAppearance() {
+      const clampedOpacity = Math.min(100, Math.max(50, state.opacity));
+      els.frameWrap.style.opacity = String(clampedOpacity / 100);
+      els.opacityVal.textContent = `${clampedOpacity}%`;
+      els.frameWrap.style.setProperty("--scale", String(state.scale));
+    }
+
+    async function applyPinMode() {
+      if (!window.__TAURI__?.window) return;
+      try {
+        const win = window.__TAURI__.window.getCurrentWindow();
+        if (state.pin === "top") {
+          await win.setAlwaysOnBottom(false);
+          await win.setAlwaysOnTop(true);
+        } else {
+          await win.setAlwaysOnTop(false);
+          await win.setAlwaysOnBottom(true);
+        }
+      } catch (e) {}
+    }
+
+    async function saveCurrentPosition() {
+      if (!window.__TAURI__?.window) return;
+      try {
+        const win = window.__TAURI__.window.getCurrentWindow();
+        const pos = await win.outerPosition();
+        if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
+          localStorage.setItem("agin_pos_x", String(pos.x));
+          localStorage.setItem("agin_pos_y", String(pos.y));
+        }
+      } catch (e) {}
+    }
+
+    async function restoreSavedPosition() {
+      if (!window.__TAURI__?.window) return;
+      const rawX = localStorage.getItem("agin_pos_x");
+      const rawY = localStorage.getItem("agin_pos_y");
+      if (rawX === null || rawY === null) return;
+
+      const x = parseInt(rawX, 10);
+      const y = parseInt(rawY, 10);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < -100 || y < -100) return;
+
+      try {
+        const win = window.__TAURI__.window.getCurrentWindow();
+        const { PhysicalPosition } = window.__TAURI__.window;
+        await win.setPosition(new PhysicalPosition(x, y));
+      } catch (e) {}
+    }
+
+    async function initNativeControls() {
+      await checkAppVersion();
+      await applyPinMode();
+      await restoreSavedPosition();
+
+      if (window.__TAURI__?.autostart) {
+        try {
+          els.startup.checked = await window.__TAURI__.autostart.isEnabled();
+        } catch (e) {}
+      }
+
+      if (window.__TAURI__?.window) {
+        try {
+          const win = window.__TAURI__.window.getCurrentWindow();
+          let moveTimer = null;
+          await win.onMoved(({ payload }) => {
+            clearTimeout(moveTimer);
+            moveTimer = setTimeout(() => {
+              if (payload && Number.isFinite(payload.x) && Number.isFinite(payload.y)) {
+                localStorage.setItem("agin_pos_x", String(payload.x));
+                localStorage.setItem("agin_pos_y", String(payload.y));
+              }
+            }, 300);
+          });
+        } catch (e) {
+          document.addEventListener("pointerup", saveCurrentPosition);
+        }
+      }
+    }
 
     async function resizeWindow() {
       const baseW = WIDTHS[state.type] || 320;
-      const w = state.settingsOpen ? Math.max(baseW, 300) : baseW;
-      const h = (state.lastContentHeight || DEFAULT_HEIGHTS[state.type] || 70) + (state.settingsOpen ? SETTINGS_EXTRA_H : 0);
+      const scaledW = Math.round(baseW * state.scale);
+      const scaledH = Math.round((state.lastContentHeight || DEFAULT_HEIGHTS[state.type] || 70) * state.scale);
+      const remPanelEl = document.getElementById("remindersPanel");
+      const toastEl = document.getElementById("alertToast");
+      const settingsH = state.settingsOpen ? (els.panel.scrollHeight || SETTINGS_EXTRA_H) : 0;
+      const remH = state.remindersOpen && remPanelEl ? (remPanelEl.scrollHeight || 315) : 0;
+      const toastH = state.toastOpen && toastEl ? (toastEl.scrollHeight || 56) : 0;
+
+      const drawerOpen = state.settingsOpen || state.remindersOpen;
+      const w = drawerOpen ? Math.max(scaledW, 340) : scaledW;
+      const h = scaledH + settingsH + remH + toastH;
 
       if (window.__TAURI__?.window) {
         try {
@@ -252,27 +878,86 @@
       }
     }
 
-    function updateWidget() {
+    function saveWidgetPrefs() {
       localStorage.setItem("agin_type", state.type);
       localStorage.setItem("agin_theme", state.theme);
       localStorage.setItem("agin_lang", state.lang);
       localStorage.setItem("agin_time", state.time);
       localStorage.setItem("agin_fmt", state.fmt);
+    }
 
+    function updateWidget() {
+      saveWidgetPrefs();
+      state.lastNptDayKey = getNptDayKey();
       state.lastContentHeight = DEFAULT_HEIGHTS[state.type] || 70;
+
       const params = new URLSearchParams({
         agin_embed: "1",
         type: state.type,
         theme: state.theme,
         lang: state.lang,
         time: state.time,
-        fmt: state.fmt
+        fmt: state.fmt,
+        _t: String(Date.now())
       });
       els.frame.src = `https://agindhakal.com.np/?${params.toString()}`;
+      applyAppearance();
       resizeWindow();
+      pushTrayBadge();
     }
 
-    // Listen to your plugin's built-in auto-height message
+    async function safeUpdateWidget() {
+      saveWidgetPrefs();
+      if (await isServerReachable()) {
+        pendingRefresh = false;
+        updateWidget();
+      } else {
+        // Keep current rendered calendar intact and sync once online
+        pendingRefresh = true;
+      }
+    }
+
+    async function performFullRefresh() {
+      if (els.refreshBtn.classList.contains("spinning")) return;
+      els.refreshBtn.classList.remove("offline");
+      els.refreshBtn.classList.add("spinning", "active");
+
+      const online = await isServerReachable();
+      if (online) {
+        pendingRefresh = false;
+        window.location.replace(`${WIDGET_URL}?t=${Date.now()}`);
+        return;
+      }
+
+      // Offline: do NOT reload iframe; preserve current display and retry when online
+      pendingRefresh = true;
+      showOfflineFeedback();
+    }
+
+    async function syncIfOnline() {
+      if (state.settingsOpen) return;
+      if (await isServerReachable()) {
+        pendingRefresh = false;
+        window.location.replace(`${WIDGET_URL}?t=${Date.now()}`);
+      }
+    }
+
+    els.refreshBtn.addEventListener("click", performFullRefresh);
+
+    // Auto-refresh automatically as soon as the device regains internet access
+    window.addEventListener("online", () => {
+      setTimeout(() => {
+        syncIfOnline();
+      }, 1500);
+    });
+
+    // If a refresh was skipped while offline, retry every 30s until connection returns
+    setInterval(() => {
+      if (pendingRefresh && !state.settingsOpen) {
+        syncIfOnline();
+      }
+    }, 30000);
+
     window.addEventListener("message", (e) => {
       if (!e.data || !e.data.aginNepaliHeight) return;
       const h = Number(e.data.aginNepaliHeight);
@@ -285,29 +970,666 @@
     ["type", "theme", "lang", "time", "fmt"].forEach((key) => {
       els[key].addEventListener("change", (e) => {
         state[key] = e.target.value;
-        updateWidget();
+        safeUpdateWidget();
       });
     });
 
-    function toggleSettings(force) {
-      state.settingsOpen = typeof force === "boolean" ? force : !state.settingsOpen;
-      els.panel.classList.toggle("open", state.settingsOpen);
-      els.controls.classList.toggle("open", state.settingsOpen);
-      els.settingsBtn.classList.toggle("active", state.settingsOpen);
-      resizeWindow();
-    }
+    els.pin.addEventListener("change", async (e) => {
+      state.pin = e.target.value;
+      localStorage.setItem("agin_pin", state.pin);
+      await applyPinMode();
+    });
 
-    els.settingsBtn.addEventListener("click", () => toggleSettings());
-    els.doneBtn.addEventListener("click", () => toggleSettings(false));
-    els.closeBtn.addEventListener("click", () => {
-      if (window.__TAURI__?.window) {
-        window.__TAURI__.window.getCurrentWindow().close();
-      } else {
-        window.close();
+    els.scale.addEventListener("change", (e) => {
+      state.scale = parseFloat(e.target.value) || 1;
+      localStorage.setItem("agin_scale", String(state.scale));
+      applyAppearance();
+      resizeWindow();
+    });
+
+    els.opacity.addEventListener("input", (e) => {
+      state.opacity = parseInt(e.target.value, 10) || 100;
+      localStorage.setItem("agin_opacity", String(state.opacity));
+      applyAppearance();
+    });
+
+    els.startup.addEventListener("change", async (e) => {
+      if (!window.__TAURI__?.autostart) return;
+      try {
+        if (e.target.checked) {
+          await window.__TAURI__.autostart.enable();
+        } else {
+          await window.__TAURI__.autostart.disable();
+        }
+      } catch (err) {
+        e.target.checked = !e.target.checked;
       }
     });
 
+    els.resetPosBtn.addEventListener("click", async () => {
+      localStorage.removeItem("agin_pos_x");
+      localStorage.removeItem("agin_pos_y");
+      if (window.__TAURI__?.window) {
+        try {
+          const win = window.__TAURI__.window.getCurrentWindow();
+          const { LogicalPosition } = window.__TAURI__.window;
+          await win.setPosition(new LogicalPosition(40, 40));
+        } catch (e) {}
+      }
+    });
+
+    function extractNepaliDateText() {
+      try {
+        const doc = els.frame.contentWindow.document;
+        const explicit = doc.querySelector(".agin-nepali-date, .agin-date-text, .nepali-date, [data-nepali-date]");
+        if (explicit && explicit.innerText.trim()) {
+          return explicit.innerText.trim().replace(/\s+/g, " ");
+        }
+
+        const lines = (doc.body.innerText || "")
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => {
+            if (!line) return false;
+            if (/agindhakal\.com\.np/i.test(line)) return false;
+            if (/^(\u0930\u093e\u0924\u093f|\u092c\u093f\u0939\u093e\u0928|\u0926\u093f\u0909\u0901\u0938\u094b|\u0938\u093e\u0901\u091d)?\s*[\d\u0966-\u096F]{1,2}:[\d\u0966-\u096F]{2}/.test(line)) return false;
+            return true;
+          });
+
+        if (lines.length > 0) {
+          return state.type === "card" && lines[1] ? `${lines[0]} (${lines[1]})` : lines[0];
+        }
+      } catch (err) {}
+
+      return new Date().toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+    }
+
+    function renderDayBadgeRgba(dayText) {
+      const size = 64;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+
+      // Rounded green badge background matching Agin Nepali Calendar
+      const r = 14;
+      ctx.fillStyle = "#047857";
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.arcTo(size, 0, size, size, r);
+      ctx.arcTo(size, size, 0, size, r);
+      ctx.arcTo(0, size, 0, 0, r);
+      ctx.arcTo(0, 0, size, 0, r);
+      ctx.closePath();
+      ctx.fill();
+
+      // Top header strip
+      ctx.fillStyle = "#064e3b";
+      ctx.fillRect(0, 0, size, 16);
+
+      // Day number in center
+      const label = String(dayText || "").trim().slice(0, 2) || "BS";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = label.length >= 2
+        ? "700 32px system-ui, -apple-system, 'Segoe UI', sans-serif"
+        : "700 36px system-ui, -apple-system, 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, size / 2, 39);
+
+      const imageData = ctx.getImageData(0, 0, size, size);
+      return {
+        rgba: Array.from(imageData.data),
+        width: size,
+        height: size
+      };
+    }
+
+    function extractNepaliTrayInfo() {
+      const fullDate = extractNepaliDateText();
+      // Matches patterns like "१८ मंसिर २०८३" or "18 Mangsir 2083"
+      const nepMatch = fullDate.match(/([\u0966-\u096F]{1,2})\s+([^\s,]+)(?:\s+[\u0966-\u096F]{4})?/);
+      if (nepMatch) {
+        return {
+          day: nepMatch[1],
+          monthAndDay: `${nepMatch[1]} ${nepMatch[2]}`,
+          tooltip: fullDate
+        };
+      }
+      const latMatch = fullDate.match(/\b(\d{1,2})\s+([A-Za-z]+)(?:\s+\d{4})?/);
+      if (latMatch) {
+        return {
+          day: latMatch[1],
+          monthAndDay: `${latMatch[1]} ${latMatch[2]}`,
+          tooltip: fullDate
+        };
+      }
+      return {
+        day: "",
+        monthAndDay: fullDate,
+        tooltip: fullDate
+      };
+    }
+
+    async function pushTrayBadge() {
+      const invoke = window.__TAURI__?.core?.invoke;
+      if (!invoke) return;
+
+      const info = extractNepaliTrayInfo();
+      const { rgba, width, height } = renderDayBadgeRgba(info.day);
+
+      try {
+        await invoke("update_tray_badge", {
+          rgba,
+          width,
+          height,
+          tooltip: info.tooltip,
+          title: info.monthAndDay
+        });
+      } catch (err) {}
+    }
+
+    async function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {}
+      }
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    let copyResetTimer = null;
+    els.copyBtn.addEventListener("click", async () => {
+      const dateStr = extractNepaliDateText();
+      await copyTextToClipboard(dateStr);
+      els.copyBtn.textContent = "✓";
+      els.copyBtn.classList.add("active");
+      clearTimeout(copyResetTimer);
+      copyResetTimer = setTimeout(() => {
+        els.copyBtn.textContent = "📋";
+        els.copyBtn.classList.remove("active");
+      }, 1500);
+    });
+
+    function syncDrawers() {
+      const remPanelEl = document.getElementById("remindersPanel");
+      const remBtnEl = document.getElementById("remindersBtn");
+      els.panel.classList.toggle("open", state.settingsOpen);
+      if (remPanelEl) remPanelEl.classList.toggle("open", state.remindersOpen);
+      els.settingsBtn.classList.toggle("active", state.settingsOpen);
+      if (remBtnEl) remBtnEl.classList.toggle("active", state.remindersOpen);
+      els.controls.classList.toggle("open", state.settingsOpen || state.remindersOpen);
+      resizeWindow();
+    }
+
+    function toggleSettings(force) {
+      state.settingsOpen = typeof force === "boolean" ? force : !state.settingsOpen;
+      if (state.settingsOpen) state.remindersOpen = false;
+      syncDrawers();
+      if (!state.settingsOpen && !state.remindersOpen && pendingRefresh) {
+        syncIfOnline();
+      }
+    }
+
+    window.openRemindersDrawer = function (force) {
+      state.remindersOpen = typeof force === "boolean" ? force : !state.remindersOpen;
+      if (state.remindersOpen) state.settingsOpen = false;
+      syncDrawers();
+    };
+
+    els.settingsBtn.addEventListener("click", () => toggleSettings());
+    els.doneBtn.addEventListener("click", () => toggleSettings(false));
+    els.closeBtn.addEventListener("click", async () => {
+      if (window.__TAURI__?.window) {
+        try {
+          await window.__TAURI__.window.getCurrentWindow().hide();
+          return;
+        } catch (e) {}
+      }
+      window.close();
+    });
+
+    // Auto-refresh at 00:00:02 NPT and after Windows sleep/wake (only if online)
+    function scheduleMidnightNptRefresh() {
+      const nowNpt = new Date(Date.now() + NPT_OFFSET_MS);
+      const nextMidnight = new Date(nowNpt);
+      nextMidnight.setUTCHours(24, 0, 2, 0);
+      const delay = Math.max(1000, nextMidnight.getTime() - nowNpt.getTime());
+
+      setTimeout(() => {
+        safeUpdateWidget();
+        pushTrayBadge();
+        scheduleMidnightNptRefresh();
+      }, delay);
+    }
+
+    setInterval(() => {
+      if (getNptDayKey() !== state.lastNptDayKey) {
+        safeUpdateWidget();
+        pushTrayBadge();
+      }
+    }, 60000);
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && (pendingRefresh || getNptDayKey() !== state.lastNptDayKey)) {
+        safeUpdateWidget();
+        pushTrayBadge();
+      }
+    });
+
+    // Auto-refresh full widget shell + calendar every 1 hour when online and settings closed
+    setInterval(() => {
+      if (state.settingsOpen) return;
+      syncIfOnline();
+    }, HOURLY_REFRESH_MS);
+
+    window.addEventListener("contextmenu", (e) => e.preventDefault(), true);
+    els.frame.addEventListener("load", () => {
+      try {
+        const win = els.frame.contentWindow;
+        win.addEventListener("contextmenu", (e) => e.preventDefault(), true);
+        win.document.addEventListener("contextmenu", (e) => e.preventDefault(), true);
+        win.addEventListener("keydown", handleReloadShortcut, true);
+        interceptLinkClicks(win.document);
+      } catch (err) {}
+      pushTrayBadge();
+    });
+
+    applyAppearance();
     updateWidget();
+    initNativeControls();
+    scheduleMidnightNptRefresh();
+
+    /* =========================================================
+       v1.0.9 — Personal Reminders, Event Alerts, Sound & Notify
+       ========================================================= */
+    const FALLBACK_EVENTS = [
+      { id: "new-year-2083", title: "Nepali New Year (Baisakh 1)", date: "2026-04-14" },
+      { id: "loktantra-day", title: "Loktantra Diwas", date: "2026-04-24" },
+      { id: "buddha-jayanti", title: "Buddha Jayanti", date: "2026-05-01" },
+      { id: "republic-day", title: "Republic Day (Ganatantra Diwas)", date: "2026-05-29" },
+      { id: "janai-purnima", title: "Janai Purnima / Raksha Bandhan", date: "2026-08-28" },
+      { id: "constitution-day", title: "Constitution Day (Sambidhan Diwas)", date: "2026-09-19" },
+      { id: "ghatasthapana", title: "Ghatasthapana (Dashain)", date: "2026-10-11" },
+      { id: "vijaya-dashami", title: "Vijaya Dashami (Tika)", date: "2026-10-20" },
+      { id: "laxmi-puja", title: "Laxmi Puja (Tihar)", date: "2026-11-08" },
+      { id: "bhai-tika", title: "Bhai Tika", date: "2026-11-11" },
+      { id: "udhauli", title: "Udhauli Parva / Yomari Punhi", date: "2026-12-24" },
+      { id: "maghe-sankranti", title: "Maghe Sankranti", date: "2027-01-15" },
+      { id: "maha-shivaratri", title: "Maha Shivaratri", date: "2027-03-06" },
+      { id: "fagu-purnima", title: "Fagu Purnima (Holi)", date: "2027-03-22" }
+    ];
+
+    const rEls = {
+      btn: document.getElementById("remindersBtn"),
+      bellDot: document.getElementById("bellDot"),
+      doneBtn: document.getElementById("remDoneBtn"),
+      toast: document.getElementById("alertToast"),
+      toastTitle: document.getElementById("alertToastTitle"),
+      toastBody: document.getElementById("alertToastBody"),
+      snoozeBtn: document.getElementById("snoozeBtn"),
+      dismissBtn: document.getElementById("dismissBtn"),
+      form: document.getElementById("remForm"),
+      title: document.getElementById("remTitle"),
+      cat: document.getElementById("remCat"),
+      repeat: document.getElementById("remRepeat"),
+      date: document.getElementById("remDate"),
+      time: document.getElementById("remTime"),
+      lead: document.getElementById("remLead"),
+      list: document.getElementById("remList"),
+      evMode: document.getElementById("evMode"),
+      evWhen: document.getElementById("evWhen"),
+      evTime: document.getElementById("evTime"),
+      eventList: document.getElementById("eventList"),
+      notifyOn: document.getElementById("optNotifyOn"),
+      soundOn: document.getElementById("optSoundOn"),
+      soundType: document.getElementById("optSoundType"),
+      testSoundBtn: document.getElementById("testSoundBtn"),
+      testNotifyBtn: document.getElementById("testNotifyBtn")
+    };
+
+    function loadStoredJSON(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key) || "") || fallback; }
+      catch { return fallback; }
+    }
+
+    let personalReminders = loadStoredJSON("agin_personal_reminders", []);
+    let eventPrefs = loadStoredJSON("agin_event_prefs", {
+      mode: "all",
+      when: "same-day",
+      time: "08:00",
+      selectedIds: FALLBACK_EVENTS.map((e) => e.id)
+    });
+    let notifyPrefs = loadStoredJSON("agin_notify_prefs", {
+      desktop: true,
+      sound: true,
+      soundType: "chime"
+    });
+    let firedLog = loadStoredJSON("agin_fired_alerts", {});
+    let snoozedList = loadStoredJSON("agin_snoozed_alerts", []);
+    let calendarEvents = FALLBACK_EVENTS.slice();
+
+    rEls.date.value = new Date().toISOString().slice(0, 10);
+    rEls.evMode.value = eventPrefs.mode || "all";
+    rEls.evWhen.value = eventPrefs.when || "same-day";
+    rEls.evTime.value = eventPrefs.time || "08:00";
+    rEls.notifyOn.checked = notifyPrefs.desktop !== false;
+    rEls.soundOn.checked = notifyPrefs.sound !== false;
+    rEls.soundType.value = notifyPrefs.soundType || "chime";
+
+    rEls.btn.addEventListener("click", () => window.openRemindersDrawer());
+    rEls.doneBtn.addEventListener("click", () => window.openRemindersDrawer(false));
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.rtab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.dataset.rp === target));
+        resizeWindow();
+      });
+    });
+
+    rEls.cat.addEventListener("change", () => {
+      if (rEls.cat.value === "Birthday" || rEls.cat.value === "Anniversary") {
+        rEls.repeat.value = "yearly";
+      }
+    });
+
+    function escapeRemHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function playAlertSound(type) {
+      if (!notifyPrefs.sound) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const playTone = (freq, start, dur, wave = "sine", vol = 0.25) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(vol, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + dur);
+        };
+        if (type === "bell") {
+          playTone(880, now, 0.45, "triangle", 0.3);
+          playTone(1320, now + 0.12, 0.55, "sine", 0.22);
+        } else if (type === "beep") {
+          playTone(1000, now, 0.12, "square", 0.12);
+          playTone(1000, now + 0.18, 0.12, "square", 0.12);
+          playTone(1250, now + 0.36, 0.18, "square", 0.14);
+        } else if (type === "gong") {
+          playTone(220, now, 1.1, "sine", 0.32);
+          playTone(330, now, 0.9, "triangle", 0.15);
+        } else {
+          playTone(587.33, now, 0.35, "sine", 0.22);
+          playTone(880.0, now + 0.14, 0.5, "sine", 0.22);
+        }
+      } catch (e) {}
+    }
+
+    async function sendDesktopNotification(title, body) {
+      if (notifyPrefs.sound) playAlertSound(notifyPrefs.soundType);
+
+      state.activeAlert = { title, body };
+      rEls.toastTitle.textContent = title;
+      rEls.toastBody.textContent = body;
+      rEls.toast.classList.add("open");
+      state.toastOpen = true;
+      resizeWindow();
+
+      if (!notifyPrefs.desktop) return;
+
+      if (window.__TAURI__?.core?.invoke) {
+        try {
+          await window.__TAURI__.core.invoke("send_desktop_notification", { title, body });
+          return;
+        } catch (e) {}
+      }
+      if ("Notification" in window) {
+        if (Notification.permission === "granted") {
+          new Notification(title, { body });
+        } else if (Notification.permission !== "denied") {
+          const perm = await Notification.requestPermission();
+          if (perm === "granted") new Notification(title, { body });
+        }
+      }
+    }
+
+    rEls.dismissBtn.addEventListener("click", () => {
+      rEls.toast.classList.remove("open");
+      state.toastOpen = false;
+      state.activeAlert = null;
+      resizeWindow();
+    });
+
+    rEls.snoozeBtn.addEventListener("click", () => {
+      if (state.activeAlert) {
+        snoozedList.push({
+          title: state.activeAlert.title,
+          body: state.activeAlert.body + " (Snoozed)",
+          fireAt: Date.now() + 10 * 60 * 1000
+        });
+        localStorage.setItem("agin_snoozed_alerts", JSON.stringify(snoozedList));
+      }
+      rEls.toast.classList.remove("open");
+      state.toastOpen = false;
+      state.activeAlert = null;
+      resizeWindow();
+    });
+
+    function saveReminders() {
+      localStorage.setItem("agin_personal_reminders", JSON.stringify(personalReminders));
+      renderPersonalReminders();
+    }
+
+    function renderPersonalReminders() {
+      rEls.bellDot.classList.toggle("show", personalReminders.length > 0 || eventPrefs.mode !== "off");
+      if (!personalReminders.length) {
+        rEls.list.innerHTML = '<div class="hint-text">No personal reminders yet. Add a meeting, birthday, or task above.</div>';
+        return;
+      }
+      rEls.list.innerHTML = personalReminders.map((r) => {
+        const repLabel = r.repeat === "yearly" ? "Yearly" : r.repeat === "monthly" ? "Monthly" : r.repeat === "daily" ? "Daily" : "Once";
+        const leadLabel = r.leadMin > 0 ? ` · ${r.leadMin >= 1440 ? "1d" : r.leadMin + "m"} before` : "";
+        return `<div class="rem-item">
+          <div class="rem-item-info">
+            <div class="rem-item-title">${escapeRemHtml(r.title)}</div>
+            <div class="rem-item-meta">${escapeRemHtml(r.category)} · ${escapeRemHtml(r.date)} ${escapeRemHtml(r.time)} · ${repLabel}${leadLabel}</div>
+          </div>
+          <button class="rem-del" type="button" data-del="${r.id}" title="Delete">✕</button>
+        </div>`;
+      }).join("");
+
+      rEls.list.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          personalReminders = personalReminders.filter((x) => x.id !== btn.dataset.del);
+          saveReminders();
+        });
+      });
+    }
+
+    rEls.form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = rEls.title.value.trim();
+      if (!title || !rEls.date.value) return;
+      personalReminders.push({
+        id: "r_" + Date.now().toString(36),
+        title,
+        category: rEls.cat.value,
+        repeat: rEls.repeat.value,
+        date: rEls.date.value,
+        time: rEls.time.value || "09:00",
+        leadMin: Number(rEls.lead.value) || 0
+      });
+      rEls.title.value = "";
+      saveReminders();
+    });
+
+    function saveEventPrefs() {
+      eventPrefs.mode = rEls.evMode.value;
+      eventPrefs.when = rEls.evWhen.value;
+      eventPrefs.time = rEls.evTime.value || "08:00";
+      localStorage.setItem("agin_event_prefs", JSON.stringify(eventPrefs));
+      renderEventList();
+      rEls.bellDot.classList.toggle("show", personalReminders.length > 0 || eventPrefs.mode !== "off");
+    }
+
+    function renderEventList() {
+      const showChecks = eventPrefs.mode === "selected";
+      rEls.eventList.innerHTML = calendarEvents.map((ev) => {
+        const checked = eventPrefs.selectedIds.includes(ev.id) ? "checked" : "";
+        return `<div class="event-item">
+          <label>
+            ${showChecks ? `<input type="checkbox" data-evid="${escapeRemHtml(ev.id)}" ${checked} />` : ""}
+            <span>${escapeRemHtml(ev.title)}</span>
+          </label>
+          <span class="rem-item-meta">${escapeRemHtml(ev.date)}</span>
+        </div>`;
+      }).join("");
+
+      if (showChecks) {
+        rEls.eventList.querySelectorAll("[data-evid]").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const id = cb.dataset.evid;
+            if (cb.checked) {
+              if (!eventPrefs.selectedIds.includes(id)) eventPrefs.selectedIds.push(id);
+            } else {
+              eventPrefs.selectedIds = eventPrefs.selectedIds.filter((x) => x !== id);
+            }
+            localStorage.setItem("agin_event_prefs", JSON.stringify(eventPrefs));
+          });
+        });
+      }
+    }
+
+    [rEls.evMode, rEls.evWhen, rEls.evTime].forEach((el) => el.addEventListener("change", saveEventPrefs));
+
+    function saveNotifyPrefs() {
+      notifyPrefs.desktop = rEls.notifyOn.checked;
+      notifyPrefs.sound = rEls.soundOn.checked;
+      notifyPrefs.soundType = rEls.soundType.value;
+      localStorage.setItem("agin_notify_prefs", JSON.stringify(notifyPrefs));
+    }
+    [rEls.notifyOn, rEls.soundOn, rEls.soundType].forEach((el) => el.addEventListener("change", saveNotifyPrefs));
+
+    rEls.testSoundBtn.addEventListener("click", () => {
+      const prev = notifyPrefs.sound;
+      notifyPrefs.sound = true;
+      playAlertSound(rEls.soundType.value);
+      notifyPrefs.sound = prev;
+    });
+    rEls.testNotifyBtn.addEventListener("click", () => {
+      sendDesktopNotification("Agin Nepali Calendar", "Test reminder notification is working!");
+    });
+
+    async function fetchRemoteEvents() {
+      try {
+        const res = await fetch("https://agindhakal.com.np/wp-json/agin-nepali/v1/holidays", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length) {
+          calendarEvents = data.slice(0, 40).map((item, i) => ({
+            id: String(item.id || item.slug || ("ev_" + i)),
+            title: String(item.title || item.name || "Calendar Event"),
+            date: String(item.ad_date || item.date || "")
+          })).filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date));
+          if (calendarEvents.length) renderEventList();
+        }
+      } catch (e) {}
+    }
+
+    function checkReminders() {
+      const now = new Date();
+      const nowMs = now.getTime();
+
+      const remainingSnooze = [];
+      snoozedList.forEach((s) => {
+        if (nowMs >= s.fireAt) sendDesktopNotification(s.title, s.body);
+        else remainingSnooze.push(s);
+      });
+      if (remainingSnooze.length !== snoozedList.length) {
+        snoozedList = remainingSnooze;
+        localStorage.setItem("agin_snoozed_alerts", JSON.stringify(snoozedList));
+      }
+
+      personalReminders.forEach((r) => {
+        const [y, m, d] = r.date.split("-").map(Number);
+        const [hh, mm] = (r.time || "09:00").split(":").map(Number);
+        let targetDate = null;
+        if (r.repeat === "daily") targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+        else if (r.repeat === "monthly") targetDate = new Date(now.getFullYear(), now.getMonth(), d, hh, mm, 0);
+        else if (r.repeat === "yearly") targetDate = new Date(now.getFullYear(), m - 1, d, hh, mm, 0);
+        else targetDate = new Date(y, m - 1, d, hh, mm, 0);
+
+        const fireMs = targetDate.getTime() - (Number(r.leadMin) || 0) * 60 * 1000;
+        const diff = nowMs - fireMs;
+        const fireKey = `${r.id}_${targetDate.toISOString().slice(0, 10)}_${r.leadMin}`;
+
+        if (diff >= 0 && diff < 60000 && !firedLog[fireKey]) {
+          firedLog[fireKey] = nowMs;
+          localStorage.setItem("agin_fired_alerts", JSON.stringify(firedLog));
+          let extra = "";
+          if (r.repeat === "yearly" && now.getFullYear() > y) {
+            const yrs = now.getFullYear() - y;
+            extra = r.category === "Birthday" ? ` (Turns ${yrs})` : ` (${yrs} yrs)`;
+          }
+          sendDesktopNotification(`${r.category}: ${r.title}${extra}`, `Scheduled for ${r.time}`);
+        }
+      });
+
+      if (eventPrefs.mode !== "off") {
+        const [eh, em] = (eventPrefs.time || "08:00").split(":").map(Number);
+        calendarEvents.forEach((ev) => {
+          if (eventPrefs.mode === "selected" && !eventPrefs.selectedIds.includes(ev.id)) return;
+          const [ey, emon, ed] = ev.date.split("-").map(Number);
+          const evDay = new Date(ey, emon - 1, ed, eh, em, 0);
+          const dayBefore = new Date(ey, emon - 1, ed - 1, eh, em, 0);
+          const checks = [];
+          if (eventPrefs.when === "same-day" || eventPrefs.when === "both") {
+            checks.push({ dt: evDay, label: "Today", key: `ev_${ev.id}_same_${ev.date}` });
+          }
+          if (eventPrefs.when === "1-day-before" || eventPrefs.when === "both") {
+            checks.push({ dt: dayBefore, label: "Tomorrow", key: `ev_${ev.id}_prev_${ev.date}` });
+          }
+          checks.forEach((c) => {
+            const diff = nowMs - c.dt.getTime();
+            if (diff >= 0 && diff < 60000 && !firedLog[c.key]) {
+              firedLog[c.key] = nowMs;
+              localStorage.setItem("agin_fired_alerts", JSON.stringify(firedLog));
+              sendDesktopNotification(`${c.label}: ${ev.title}`, `Calendar event on ${ev.date}`);
+            }
+          });
+        });
+      }
+    }
+
+    renderPersonalReminders();
+    renderEventList();
+    fetchRemoteEvents();
+    checkReminders();
+    setInterval(checkReminders, 30000);
+
   </script>
 </body>
 </html>

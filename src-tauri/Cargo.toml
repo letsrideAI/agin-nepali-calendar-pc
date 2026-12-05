@@ -1,6 +1,6 @@
 [package]
 name = "agin-nepali-calendar"
-version = "1.0.8"
+version = "1.0.9"
 description = "Agin Nepali Calendar Desktop Widget"
 authors = ["Agin Dhakal"]
 edition = "2021"
@@ -12,5 +12,6 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["tray-icon", "macos-private-api", "image-png"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-opener = "2"
+tauri-plugin-notification = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
